@@ -117,13 +117,13 @@ def monthly_totals(days, today, n=12):
         if (d.year, d.month) in sums: sums[(d.year, d.month)] += c
     return [(calendar.month_abbr[m], sums[(y, m)]) for y, m in keys]
 
-def window(w, h, command, body, label):
+# FIXED: Added extra_defs parameter with default empty string
+def window(w, h, command, body, label, extra_defs=""):
     host = f"{USER}@github"
     px = 84
     prompt_len = len(f"{host} ~ $ {command}")
     cursor_x = px + prompt_len * PROMPT_CW + 4
     
-    # Calculate the exact pixel width of the typed text to animate the clip-path
     text_width = prompt_len * PROMPT_CW + 20 
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(label)}">
@@ -131,12 +131,12 @@ def window(w, h, command, body, label):
 <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <clipPath id="clip"><rect width="{w}" height="{h}" rx="10"/></clipPath>
 <linearGradient id="barfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{GREEN}"/><stop offset="1" stop-color="#0e5a22"/></linearGradient>
-<!-- Typing Animation Clip -->
 <clipPath id="type-clip">
     <rect x="{px}" y="0" width="0" height="40">
         <animate attributeName="width" from="0" to="{text_width}" dur="1.2s" fill="freeze" begin="0.2s" calcMode="spline" keySplines="0.4 0 0.2 1"/>
     </rect>
 </clipPath>
+{extra_defs}
 </defs>
 <style>{CSS}</style>
 <g clip-path="url(#clip)">
@@ -144,7 +144,6 @@ def window(w, h, command, body, label):
 <rect width="{w}" height="{TB}" fill="{BAR_BG}"/>
 <line x1="0" y1="{TB}" x2="{w}" y2="{TB}" stroke="{BORDER}"/>
 <circle cx="22" cy="19" r="6" fill="#ff5f56"/><circle cx="42" cy="19" r="6" fill="#ffbd2e"/><circle cx="62" cy="19" r="6" fill="#27c93f"/>
-<!-- Apply clip-path for typing -->
 <text x="{px}" y="24" font-size="{PROMPT_FS}" xml:space="preserve" textLength="{prompt_len * PROMPT_CW:.1f}" lengthAdjust="spacing" clip-path="url(#type-clip)"><tspan fill="{GREEN}" font-weight="bold">{escape(host)}</tspan><tspan fill="{BLUE}"> ~ </tspan><tspan fill="{MUTED}">$ </tspan><tspan fill="{TEXT}">{escape(command)}</tspan></text>
 <rect class="cur" x="{cursor_x:.1f}" y="11" width="8" height="16" fill="{GREEN}"/>
 {body}
@@ -175,7 +174,6 @@ def contributions_svg(days, today):
         for di, (_, c) in enumerate(col):
             if c is None: continue
             lv = level(c)
-            # The .c class handles the fade-in, applied sequentially with a delay
             rect = f'<rect class="c" x="{gx + wi * pitch:.1f}" y="{gy + di * pitch:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="2.5" fill="{LEVELS[lv]}" style="animation-delay:{wi * 20 + 1200}ms"/>'
             (hot if lv == 4 else plain).append(rect)
     labels, first_start = [], None
@@ -201,7 +199,6 @@ def avatar_svg(avatar_bytes):
     rows = round(cols * cw / lh)
     ramp = " .:-=+*#%@"
     
-    # SVG Swipe/Scan Animation
     swipe_defs = """
     <clipPath id="avatar-wipe">
         <rect x="0" y="38" width="0" height="412">
@@ -240,7 +237,6 @@ def avatar_svg(avatar_bytes):
             spans = "".join(f'<tspan fill="{ASCII_SHADES[s]}">{escape(t)}</tspan>' for s, t in runs)
             lines.append(f'<text x="{x0:.1f}" y="{y0 + (r + 1) * lh - 2:.1f}" font-size="{fs}" xml:space="preserve" style="white-space:pre" textLength="{cols * cw}" lengthAdjust="spacing">{spans}</text>')
     
-    # Wrap the text lines in the swipe clip-path group
     body = f'<g clip-path="url(#avatar-wipe)">{"".join(lines)}</g>'
     return window(W_HALF, H_HALF, "cat avatar.txt", body, f"{USER} ASCII avatar", swipe_defs)
 
@@ -253,7 +249,6 @@ def stats_svg(days, today):
     for i, (label, value, unit, sub) in enumerate(compute_stats(days, today)):
         x = pad + (i % 2) * (tw + gap)
         y = y_start + (i // 2) * (th + gap)
-        # Added a slight delay to the tiles fading in
         parts.append(
             f'<g class="c" style="animation-delay:{i * 100 + 1400}ms">'
             f'<rect x="{x}" y="{y}" width="{tw}" height="{th}" rx="6" fill="{TILE_BG}" stroke="{BORDER}"/>'
@@ -268,7 +263,6 @@ def stats_svg(days, today):
     base_y, max_h = H_HALF - 38, 78
     slot = (W_HALF - 2 * pad) / len(months)
     bw = 20
-    # Bar chart fades in after the stat tiles
     chart = [f'<text x="{pad}" y="{base_y - max_h - 26}" font-size="11" fill="{TEXT}"># monthly contributions</text>', f'<line x1="{pad}" y1="{base_y + .5}" x2="{W_HALF - pad}" y2="{base_y + .5}" stroke="{BORDER}"/>']
     for i, (name, v) in enumerate(months):
         bh = max(2.0, v / top * max_h) if v else 2.0
