@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
 """
 Builds three terminal-style SVG cards for a GitHub profile README.
-
-  assets/contributions.svg   heatmap of the last 12 months
-  assets/avatar.svg          ASCII portrait of the GitHub avatar
-  assets/stats.svg           2x3 stat grid + monthly contributions bar chart
-
-Environment:
-  GH_USER   GitHub username          (default: shuvo-sir)
-  GH_TOKEN  token for GraphQL API    (required; Actions passes it in)
-  OUT_DIR   output folder            (default: assets)
 """
 import calendar
 import datetime as dt
@@ -26,7 +17,7 @@ TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
 OUT = os.environ.get("OUT_DIR", "assets")
 
 # --------------------------------------------------------------------------
-# Theme
+# Theme (UPDATED FOR GRAY AVATAR AND WHITE/GREEN STATS)
 # --------------------------------------------------------------------------
 BG = "#0a0f0b"
 BAR_BG = "#111a13"
@@ -34,17 +25,20 @@ TILE_BG = "#0d150f"
 BORDER = "#1d3a24"
 GREEN = "#39ff14"
 MUTED = "#5f8f6a"
-TEXT = "#c9d1d9"
+TEXT = "#ffffff"  # Changed to pure white for stats
 BLUE = "#58a6ff"
 LEVELS = ["#142019", "#0e5a22", "#12923a", "#1fd648", "#39ff14"]
-ASCII_SHADES = ["#0e5a22", "#12923a", "#1fd648", "#39ff14", "#b8ffa6"]
+
+# Changed ASCII avatar colors to grayscale (Dark gray to pure white)
+ASCII_SHADES = ["#444444", "#666666", "#888888", "#bbbbbb", "#ffffff"] 
+
 FONT = ("'SFMono-Regular',ui-monospace,Menlo,Consolas,"
         "'Liberation Mono','DejaVu Sans Mono',monospace")
 
-TB = 38                 # title bar height
-W_TOP = 880             # full-width card
-W_HALF = 436            # side-by-side cards
-H_HALF = 450            # both bottom cards share one height so they line up
+TB = 38
+W_TOP = 880
+W_HALF = 436
+H_HALF = 450
 PROMPT_FS = 13
 PROMPT_CW = PROMPT_FS * 0.6
 
@@ -59,14 +53,10 @@ text{{font-family:{FONT}}}
 @media (prefers-reduced-motion:reduce){{.c,.bar{{animation:none}}}}
 """
 
-# --------------------------------------------------------------------------
-# GitHub data
-# --------------------------------------------------------------------------
 Q_USER = "query($l:String!){user(login:$l){createdAt avatarUrl(size:460)}}"
 Q_YEAR = """query($l:String!,$f:DateTime!,$t:DateTime!){
   user(login:$l){contributionsCollection(from:$f,to:$t){
     contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}"""
-
 
 def gql(query, variables):
     req = urllib.request.Request(
@@ -84,16 +74,14 @@ def gql(query, variables):
         raise RuntimeError(data["errors"])
     return data["data"]
 
-
 def fetch_days():
-    """Returns ({date: count} for the account's whole life, avatar bytes)."""
     if not TOKEN:
         raise SystemExit("Set GH_TOKEN (a token with read:user is enough).")
     user = gql(Q_USER, {"l": USER})["user"]
     created = dt.datetime.fromisoformat(user["createdAt"].replace("Z", "+00:00"))
     now = dt.datetime.now(dt.timezone.utc)
     days = {}
-    for year in range(created.year, now.year + 1):  # API allows 1 year per query
+    for year in range(created.year, now.year + 1):
         start = dt.datetime(year, 1, 1, tzinfo=dt.timezone.utc)
         end = min(now, dt.datetime(year, 12, 31, 23, 59, 59, tzinfo=dt.timezone.utc))
         cal = gql(Q_YEAR, {
@@ -110,13 +98,8 @@ def fetch_days():
         avatar = r.read()
     return days, avatar
 
-
-# --------------------------------------------------------------------------
-# Stats
-# --------------------------------------------------------------------------
 def fmt(d):
     return f"{d.strftime('%b')} {d.day}, {d.year}"
-
 
 def compute_stats(days, today):
     active = sorted(d for d, c in days.items() if c > 0)
@@ -132,7 +115,6 @@ def compute_stats(days, today):
             longest = (run, run_start, d)
         prev = d
 
-    # a streak is still "current" if you simply haven't contributed yet today
     end = today if days.get(today, 0) > 0 else today - dt.timedelta(days=1)
     cur, d = 0, end
     while days.get(d, 0) > 0:
@@ -155,7 +137,6 @@ def compute_stats(days, today):
     ]
     return tiles
 
-
 def monthly_totals(days, today, n=12):
     keys = []
     for i in range(n - 1, -1, -1):
@@ -170,12 +151,7 @@ def monthly_totals(days, today, n=12):
             sums[(d.year, d.month)] += c
     return [(calendar.month_abbr[m], sums[(y, m)]) for y, m in keys]
 
-
-# --------------------------------------------------------------------------
-# SVG building blocks
-# --------------------------------------------------------------------------
 def window(w, h, command, body, label, defs=""):
-    """Terminal window: rounded frame, three dots, and a `user@host ~ $ cmd` prompt."""
     host = f"{USER}@github"
     px = 84
     prompt_len = len(f"{host} ~ $ {command}")
@@ -201,10 +177,6 @@ def window(w, h, command, body, label, defs=""):
 </svg>
 """
 
-
-# --------------------------------------------------------------------------
-# Card 1 - contribution heatmap
-# --------------------------------------------------------------------------
 def contributions_svg(days, today):
     n_weeks = 53
     last_sunday = today - dt.timedelta(days=(today.weekday() + 1) % 7)
@@ -243,7 +215,6 @@ def contributions_svg(days, today):
                     f'style="animation-delay:{wi * 14}ms"/>')
             (hot if lv == 4 else plain).append(rect)
 
-    # month labels: put one over the first column of each month
     labels, first_start = [], None
     for wi, col in enumerate(weeks):
         for d, _ in col:
@@ -279,10 +250,6 @@ def contributions_svg(days, today):
             + f'<g filter="url(#glow)">{"".join(hot)}</g>' + summary + legend)
     return window(W_TOP, h, "./contributions.sh", body, f"{USER} contribution graph")
 
-
-# --------------------------------------------------------------------------
-# Card 2 - ASCII avatar
-# --------------------------------------------------------------------------
 def avatar_svg(avatar_bytes):
     cols, cw, lh, fs = 64, 6.0, 10.5, 10
     rows = round(cols * cw / lh)
@@ -295,7 +262,6 @@ def avatar_svg(avatar_bytes):
     img = img.resize((cols, rows), Image.Resampling.LANCZOS)
     img = ImageOps.autocontrast(img, cutoff=2)
 
-    # light avatar backgrounds would print as a solid block of characters
     corners = [img.getpixel(p) for p in ((0, 0), (cols - 1, 0), (0, rows - 1), (cols - 1, rows - 1))]
     mode = os.environ.get("ASCII_INVERT", "auto").lower()
     if mode in ("1", "true") or (mode == "auto" and sum(corners) / 4 > 150):
@@ -323,10 +289,6 @@ def avatar_svg(avatar_bytes):
         )
     return window(W_HALF, H_HALF, "cat avatar.txt", "\n".join(lines), f"{USER} ASCII avatar")
 
-
-# --------------------------------------------------------------------------
-# Card 3 - stats grid + monthly bars
-# --------------------------------------------------------------------------
 def stats_svg(days, today):
     pad, gap = 18, 10
     tw = (W_HALF - 2 * pad - gap) / 2
@@ -337,13 +299,14 @@ def stats_svg(days, today):
     for i, (label, value, unit, sub) in enumerate(compute_stats(days, today)):
         x = pad + (i % 2) * (tw + gap)
         y = y_start + (i // 2) * (th + gap)
+        # Changed labels and subtext to TEXT (White)
         parts.append(
             f'<rect x="{x}" y="{y}" width="{tw}" height="{th}" rx="6" fill="{TILE_BG}" stroke="{BORDER}"/>'
             f'<rect x="{x}" y="{y + 12}" width="2" height="{th - 24}" fill="{GREEN}"/>'
-            f'<text x="{x + 14}" y="{y + 19}" font-size="11" fill="{MUTED}">{escape(label)}</text>'
+            f'<text x="{x + 14}" y="{y + 19}" font-size="11" fill="{TEXT}">{escape(label)}</text>'
             f'<text x="{x + 14}" y="{y + 46}" font-size="24" font-weight="bold" fill="{GREEN}" filter="url(#glow)" xml:space="preserve">'
-            f'{escape(value)}<tspan font-size="11" font-weight="normal" fill="{MUTED}">{escape(unit)}</tspan></text>'
-            f'<text x="{x + 14}" y="{y + 61}" font-size="9.5" fill="{MUTED}">{escape(sub)}</text>'
+            f'{escape(value)}<tspan font-size="11" font-weight="normal" fill="{TEXT}">{escape(unit)}</tspan></text>'
+            f'<text x="{x + 14}" y="{y + 61}" font-size="9.5" fill="{TEXT}">{escape(sub)}</text>'
         )
 
     months = monthly_totals(days, today)
@@ -351,7 +314,7 @@ def stats_svg(days, today):
     base_y, max_h = H_HALF - 38, 78
     slot = (W_HALF - 2 * pad) / len(months)
     bw = 20
-    chart = [f'<text x="{pad}" y="{base_y - max_h - 26}" font-size="11" fill="{MUTED}"># monthly contributions</text>',
+    chart = [f'<text x="{pad}" y="{base_y - max_h - 26}" font-size="11" fill="{TEXT}"># monthly contributions</text>',
              f'<line x1="{pad}" y1="{base_y + .5}" x2="{W_HALF - pad}" y2="{base_y + .5}" stroke="{BORDER}"/>']
     for i, (name, v) in enumerate(months):
         bh = max(2.0, v / top * max_h) if v else 2.0
@@ -362,13 +325,11 @@ def stats_svg(days, today):
             f'fill="{"url(#barfill)" if v else LEVELS[1]}" style="animation-delay:{i * 50}ms"'
             f'{" filter=" + chr(34) + "url(#glow)" + chr(34) if peak else ""}/>'
             f'<text x="{cx:.1f}" y="{base_y - bh - 5:.1f}" font-size="9" text-anchor="middle" '
-            f'fill="{GREEN if peak else MUTED}">{v}</text>'
-            f'<text x="{cx:.1f}" y="{base_y + 16}" font-size="9.5" text-anchor="middle" fill="{MUTED}">{name}</text>'
+            f'fill="{GREEN if peak else TEXT}">{v}</text>'
+            f'<text x="{cx:.1f}" y="{base_y + 16}" font-size="9.5" text-anchor="middle" fill="{TEXT}">{name}</text>'
         )
     return window(W_HALF, H_HALF, "./stats.sh", "".join(parts) + "".join(chart), f"{USER} GitHub stats")
 
-
-# --------------------------------------------------------------------------
 def main():
     days, avatar = fetch_days()
     today = dt.datetime.now(dt.timezone.utc).date()
@@ -382,7 +343,6 @@ def main():
         with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
             f.write(svg)
         print(f"wrote {OUT}/{name} ({len(svg) / 1024:.0f} KB)")
-
 
 if __name__ == "__main__":
     main()
