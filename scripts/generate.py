@@ -35,13 +35,14 @@ H_HALF = 450
 PROMPT_FS = 13
 PROMPT_CW = PROMPT_FS * 0.6
 
-# CSS for continuous pulsing and rising
+# CSS for continuous pulsing and rising (Synced to 6s loop)
 CSS = f"""
 text{{font-family:{FONT}}}
 @keyframes blink{{0%,49%{{opacity:1}}50%,100%{{opacity:0}}}}
-@keyframes rise-loop{{0%, 10%{{transform:scaleY(0)}}20%, 90%{{transform:scaleY(1)}}100%{{transform:scaleY(0)}}}}
+/* 6s loop: 0-17% in, 17-67% hold, 67-83% out, 83-100% pause */
+@keyframes rise-loop{{0%, 17%{{transform:scaleY(0)}} 17.1%, 67%{{transform:scaleY(1)}} 67.1%, 100%{{transform:scaleY(0)}}}}
 .cur{{animation:blink 1s steps(1) infinite;}}
-.bar{{transform-box:fill-box;transform-origin:50% 100%;animation:rise-loop 10s ease-in-out infinite;}}
+.bar{{transform-box:fill-box;transform-origin:50% 100%;animation:rise-loop 6s ease-in-out infinite;}}
 @media (prefers-reduced-motion:reduce){{.bar,.cur{{animation:none}}}}
 """
 
@@ -122,8 +123,7 @@ def window(w, h, command, body, label, extra_defs=""):
     cursor_x = px + prompt_len * PROMPT_CW + 4
     text_width = prompt_len * PROMPT_CW + 20 
 
-    # INFINITE TYPING LOOP: Type in, wait, delete, wait.
-    # Duration = 12s. keyTimes: 0 (start), 0.1 (typed), 0.8 (hold), 0.9 (deleted), 1 (end)
+    # 6s LOOP: 0 to 1s type (0-0.17), 3s hold (0.17-0.67), 1s delete (0.67-0.83), 1s pause
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(label)}">
 <defs>
 <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -131,7 +131,7 @@ def window(w, h, command, body, label, extra_defs=""):
 <linearGradient id="barfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{GREEN}"/><stop offset="1" stop-color="#0e5a22"/></linearGradient>
 <clipPath id="type-clip">
     <rect x="{px}" y="0" width="0" height="40">
-        <animate attributeName="width" values="0;{text_width};{text_width};0;0" keyTimes="0;0.1;0.8;0.9;1" dur="12s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 0 0; 0.4 0 0.2 1; 0 0 0 0"/>
+        <animate attributeName="width" values="0;{text_width};{text_width};0;0" keyTimes="0;0.17;0.67;0.83;1" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 0 0; 0.4 0 0.2 1; 0 0 0 0"/>
     </rect>
 </clipPath>
 {extra_defs}
@@ -173,7 +173,6 @@ def contributions_svg(days, today):
         for di, (_, c) in enumerate(col):
             if c is None: continue
             lv = level(c)
-            # Removed individual delays. The wipe clip-path will handle the reveal.
             rect = f'<rect x="{gx + wi * pitch:.1f}" y="{gy + di * pitch:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="2.5" fill="{LEVELS[lv]}"/>'
             (hot if lv == 4 else plain).append(rect)
             
@@ -194,11 +193,11 @@ def contributions_svg(days, today):
     summary = f'<text x="20" y="{ly}" font-size="11" fill="{MUTED}" xml:space="preserve"># <tspan fill="{GREEN}">{total:,}</tspan> contributions in the last year</text>'
     h = int(ly + 20)
     
-    # CONTINUOUS WIPE FOR CONTRIBUTIONS
+    # 6s LOOP CONTRIBUTIONS WIPE
     contrib_defs = """
     <clipPath id="contrib-wipe">
         <rect x="0" y="38" width="0" height="450">
-            <animate attributeName="width" values="0;880;880;0;0" keyTimes="0;0.1;0.8;0.9;1" dur="12s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 0 0; 0.4 0 0.2 1; 0 0 0 0"/>
+            <animate attributeName="width" values="0;880;880;0;0" keyTimes="0;0.17;0.67;0.83;1" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 0 0; 0.4 0 0.2 1; 0 0 0 0"/>
         </rect>
     </clipPath>
     """
@@ -212,11 +211,11 @@ def avatar_svg(avatar_bytes):
     rows = round(cols * cw / lh)
     ramp = " .:-=+*#%@"
     
-    # CONTINUOUS WIPE FOR AVATAR
+    # 6s LOOP AVATAR WIPE
     swipe_defs = """
     <clipPath id="avatar-wipe">
         <rect x="0" y="38" width="0" height="412">
-            <animate attributeName="width" values="0;436;436;0;0" keyTimes="0;0.1;0.8;0.9;1" dur="12s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 0 0; 0.4 0 0.2 1; 0 0 0 0"/>
+            <animate attributeName="width" values="0;436;436;0;0" keyTimes="0;0.17;0.67;0.83;1" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 0 0; 0.4 0 0.2 1; 0 0 0 0"/>
         </rect>
     </clipPath>
     """
@@ -261,13 +260,13 @@ def stats_svg(days, today):
     y_start = TB + 16
     parts = []
     
-    # Stats fade in sequentially
+    # Stats fade in sequentially (6s LOOP)
     for i, (label, value, unit, sub) in enumerate(compute_stats(days, today)):
         x = pad + (i % 2) * (tw + gap)
         y = y_start + (i // 2) * (th + gap)
         parts.append(
             f'<g>'
-            f'<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.1;0.8;0.9;1" dur="12s" repeatCount="indefinite" begin="{i*0.1}s"/>'
+            f'<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.17;0.67;0.83;1" dur="6s" repeatCount="indefinite" begin="{i*0.05}s"/>'
             f'<rect x="{x}" y="{y}" width="{tw}" height="{th}" rx="6" fill="{TILE_BG}" stroke="{BORDER}"/>'
             f'<rect x="{x}" y="{y + 12}" width="2" height="{th - 24}" fill="{GREEN}"/>'
             f'<text x="{x + 14}" y="{y + 19}" font-size="11" fill="{TEXT}">{escape(label)}</text>'
@@ -284,15 +283,14 @@ def stats_svg(days, today):
     
     chart = [f'<text x="{pad}" y="{base_y - max_h - 26}" font-size="11" fill="{TEXT}"># monthly contributions</text>', f'<line x1="{pad}" y1="{base_y + .5}" x2="{W_HALF - pad}" y2="{base_y + .5}" stroke="{BORDER}"/>']
     
-    # The bars use the CSS rise-loop to grow and shrink continuously
     for i, (name, v) in enumerate(months):
         bh = max(2.0, v / top * max_h) if v else 2.0
         cx = pad + i * slot + slot / 2
         peak = v == top and v > 0
         
-        # Use the css class 'bar' for the infinite growth animation
+        # Use the updated CSS class 'bar'
         chart.append(
-            f'<rect class="bar" x="{cx - bw / 2:.1f}" y="{base_y - bh:.1f}" width="{bw}" height="{bh:.1f}" rx="2.5" fill="{"url(#barfill)" if v else LEVELS[1]}" {" filter=" + chr(34) + "url(#glow)" + chr(34) if peak else ""}/>'
+            f'<rect class="bar" x="{cx - bw / 2:.1f}" y="{base_y - bh:.1f}" width="{bw}" height="{bh:.1f}" rx="2.5" fill="{"url(#barfill)" if v else LEVELS[1]}" style="animation-delay:{i * 20}ms" {" filter=" + chr(34) + "url(#glow)" + chr(34) if peak else ""}/>'
             f'<text x="{cx:.1f}" y="{base_y - bh - 5:.1f}" font-size="9" text-anchor="middle" fill="{GREEN if peak else TEXT}">{v}</text>'
             f'<text x="{cx:.1f}" y="{base_y + 16}" font-size="9.5" text-anchor="middle" fill="{TEXT}">{name}</text>'
         )
