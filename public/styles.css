@@ -82,6 +82,18 @@ body {
   height: auto;
 }
 
+.profile-views {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.profile-views img {
+  display: block;
+  height: 20px;
+  width: auto;
+}
+
 @media (max-width: 640px) {
   body {
     padding: 12px 8px;
