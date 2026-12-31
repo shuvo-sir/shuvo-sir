@@ -1,0 +1,22 @@
+{
+  "name": "shuvo-sir-terminal-profile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Terminal-style animated GitHub profile SVG cards for shuvo-sir",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check lib/generate.js",
+    "lint": "node --check server.js && node --check lib/generate.js",
+    "generate": "node lib/generate.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "sharp": "^0.33.5"
+  }
+}

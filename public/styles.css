@@ -1,0 +1,97 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #0d1117;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono',
+    monospace;
+}
+
+body {
+  padding: 24px 16px;
+}
+
+.gh-readme {
+  max-width: 944px;
+  margin: 0 auto;
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.gh-readme-header {
+  padding: 10px 16px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #e6edf3;
+  border-bottom: 1px solid #30363d;
+}
+
+.gh-owner,
+.gh-sep {
+  color: #8b949e;
+}
+
+.gh-sep {
+  margin: 0 4px;
+}
+
+.gh-file {
+  font-weight: 600;
+}
+
+.gh-readme-body {
+  padding: 24px 31px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-full {
+  display: block;
+  width: 100%;
+  max-width: 880px;
+}
+
+.card-full img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.card-row {
+  width: 100%;
+  max-width: 880px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card-row img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 12px 8px;
+  }
+
+  .gh-readme-body {
+    padding: 16px 12px;
+  }
+
+  .card-row {
+    grid-template-columns: 1fr;
+  }
+}
