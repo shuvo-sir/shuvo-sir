@@ -7,7 +7,8 @@ on:
   push:
     branches: [main]
     paths:
-      - scripts/generate.py
+      - lib/generate.js
+      - package.json
       - .github/workflows/terminal-profile.yml
 
 permissions:
@@ -23,11 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
+          node-version: "22"
 
-      - run: pip install pillow
+      - run: npm install --no-audit --no-fund
 
       - name: Generate SVG cards
         env:
@@ -35,7 +36,7 @@ jobs:
           # Optional: add a PAT (read:user) as the GH_PAT secret to include
           # private contributions. Falls back to the built-in token otherwise.
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-        run: python scripts/generate.py
+        run: node lib/generate.js
 
       - name: Commit changes
         run: |
